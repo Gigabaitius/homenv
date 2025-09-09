@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Дом — Главная</title>
+  <style>
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;min-height:100%}
+    body{
+      font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,Inter,Roboto,Arial,sans-serif;
+      background:linear-gradient(135deg,#0d0d23 0%,#1a1a3e 50%,#2d1b3d 100%);
+      color:#e8e8f0;
+    }
+    .container{max-width:1080px;margin:0 auto;padding:16px}
+    .header{display:flex;align-items:center;justify-content:space-between;padding:16px 0}
+    .title{font-size:22px;font-weight:800}
+    .accent{background:linear-gradient(135deg,#ff6b9d,#c44bd4);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+    .btn{appearance:none;border:0;background:rgba(255,255,255,.1);color:#fff;padding:12px 14px;border-radius:14px;cursor:pointer}
+    .btn:hover{background:rgba(255,255,255,.18)}
+    .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+    .progress{margin:16px 0 24px}
+    .progress .label{margin-bottom:8px;color:#a0a0b8;font-weight:600}
+    .bar{height:12px;background:rgba(255,255,255,.1);border-radius:8px;overflow:hidden}
+    .fill{height:100%;width:0%;background:linear-gradient(90deg,#ff6b9d,#c44bd4,#7c3aed);transition:width .6s}
+    .pct{margin-top:6px;text-align:center;color:#a0a0b8}
+    .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+    .card{background:rgba(255,255,255,.05);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:16px;transition:.3s;cursor:pointer}
+    .card:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.2)}
+    .card.expanded{background:rgba(255,255,255,.08)}
+    .dayhdr{display:flex;align-items:center;justify-content:space-between}
+    .tasks{display:none;margin-top:12px;display:flex;flex-direction:column;gap:8px}
+    .card.expanded .tasks{display:flex}
+    .task{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.05);padding:10px;border-radius:12px}
+    .check{width:20px;height:20px;border:2px solid #a0a0b8;border-radius:6px;cursor:pointer;position:relative;flex:0 0 auto}
+    .check.done{background:linear-gradient(135deg,#10b981,#06d6a0);border-color:#10b981}
+    .check.done::after{content:'\2713';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:12px;color:#fff;font-weight:700}
+    .task.done .txt{opacity:.6;text-decoration:line-through}
+    .skip{width:24px;height:24px;border:0;background:rgba(239,68,68,.2);color:#ef4444;border-radius:6px;cursor:pointer;flex:0 0 auto}
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:.3s}
+    .overlay.show{opacity:1;pointer-events:auto}
+    .menu{position:fixed;top:0;left:0;height:100%;width:min(86vw,380px);background:rgba(13,13,35,.95);backdrop-filter:blur(20px);border-right:1px solid rgba(255,255,255,.1);transform:translateX(-100%);transition:.35s;padding:20px;overflow:auto}
+    .menu.open{transform:none}
+    .msec{margin-bottom:18px}
+    .mttl{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#a0a0b8;margin:6px 0}
+    .mitem{padding:12px 14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;margin:6px 0;cursor:pointer}
+    .mitem:hover{background:rgba(255,255,255,.1)}
+    .mitem.private{border-left:3px solid #ffd700}
+    .mitem.shared{border-left:3px solid #10b981}
+    .page{display:none;animation:fade .25s}
+    .page.active{display:block}
+    @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+    .phead{display:flex;align-items:center;justify-content:space-between;margin:12px 0}
+    .ptitle{font-size:24px;font-weight:800;background:linear-gradient(135deg,#ff6b9d,#c44bd4);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+    .muted{color:#a0a0b8}
+    @media (max-width:768px){
+      .container{padding:12px}
+      .header{flex-direction:column;align-items:flex-start;gap:10px}
+      .title{font-size:20px}
+      .btn{padding:10px 12px}
+    }
+    .txt{word-break:break-word;overflow-wrap:anywhere}
+  </style>
+</head>
+<body>
+<script>
+(function(){
+  var safe = function(k){ try { return JSON.parse(localStorage.getItem(k)||'null'); } catch(e){ return null; } };
+  var u = safe('dom.currentUser');
+  if (!u || !u.id) window.location.href = 'login.html';
+  window.__currentUser = u;
+})();
+</script>
+
+<div class="container">
+  <div class="header">
+    <div class="title">Привет, <span class="accent" id="helloName"></span>!</div>
+    <div class="row">
+      <button class="btn" id="menuBtn">☰ Меню</button>
+      <button class="btn" id="logoutBtn">Выйти</button>
+    </div>
+  </div>
+
+  <div class="progress">
+    <div class="label">Прогресс недели</div>
+    <div class="bar"><div id="weekFill" class="fill"></div></div>
+    <div id="weekPct" class="pct">0% выполнено</div>
+  </div>
+
+  <div id="weekPage" class="page active">
+    <div id="daysGrid" class="grid"></div>
+  </div>
+
+  <div id="cmsPage" class="page">
+    <div class="phead"><div class="ptitle" id="cmsTitle">Вкладка</div><button class="btn" onclick="showPage('weekPage')">← Назад</button></div>
+    <div id="cmsBody"></div>
+  </div>
+
+  <div id="giftsPage" class="page">
+    <div class="phead"><div class="ptitle">Мои подарки</div><button class="btn" onclick="showPage('weekPage')">← Назад</button></div>
+    <div id="giftsBody"></div>
+    <div>
+      <div class="muted" style="margin:8px 0">Добавить подарок</div>
+      <div class="row" style="gap:8px">
+        <input id="gTitle" placeholder="Название" class="btn" style="flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15)"/>
+        <input id="gLink"  placeholder="Ссылка"   class="btn" style="flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15)"/>
+        <input id="gTarget" type="number" placeholder="Стоимость" class="btn" style="width:160px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15)"/>
+        <button class="btn" onclick="addGift()">Добавить</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="overlay" class="overlay"></div>
+<aside id="menu" class="menu">
+  <div class="msec">
+    <div class="mttl">Общие</div>
+    <div id="menuCommon"></div>
+  </div>
+  <div class="msec">
+    <div class="mttl">Личное</div>
+    <div id="menuPrivate"></div>
+    <div class="mitem private" onclick="showPage('giftsPage')">🎁 Мои подарки</div>
+  </div>
+</aside>
+
+<script>
+  var DAYS = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+  function safeGet(k, def){ try { var v = JSON.parse(localStorage.getItem(k)||'null'); return (v==null?def:v); } catch(e){ return def; } }
+  function safeSet(k, v){ localStorage.setItem(k, JSON.stringify(v)); }
+  function uid(p){ p = p||'id'; return p + Math.random().toString(36).slice(2,8); }
+
+  var userId = window.__currentUser.id;
+  var helloName = document.getElementById('helloName'); helloName.textContent = window.__currentUser.username || window.__currentUser.name;
+
+  var defaultTasks = {
+    'nika': {
+      'Понедельник': ['Проверить почту','Купить продукты'],
+      'Вторник': ['Встреча в 10:00','Спорт вечером'],
+      'Среда': ['Уборка комнаты'],
+      'Четверг': ['Звонок маме','Работа над проектом'],
+      'Пятница': ['Готовка обеда'],
+      'Суббота': ['Шопинг','Встреча с друзьями'],
+      'Воскресенье': ['Отдых','Планирование недели']
+    },
+    'slavik': {
+      'Понедельник': ['Тренировка','Работа до 18:00'],
+      'Вторник': ['Встреча с коллегами'],
+      'Среда': ['Ремонт авто','Покупка инструментов'],
+      'Четверг': ['Футбол с друзьями'],
+      'Пятница': ['Работа над хобби'],
+      'Суббота': ['Семейное время'],
+      'Воскресенье': ['Релакс','Подготовка к неделе']
+    }
+  };
+  var TASKS_KEY = 'dom.tasks.'+userId+'.v1';
+  var STATES_KEY = 'dom.taskStates.'+userId+'.v1';
+  var HIDDEN_KEY = 'dom.hiddenDays.'+userId+'.v1';
+  var GIFTS_KEY  = 'dom.gifts.'+userId+'.v1';
+
+  var tasks = safeGet(TASKS_KEY, defaultTasks[userId] || {});
+  var states = safeGet(STATES_KEY, {});
+  var hiddenDays = safeGet(HIDDEN_KEY, {});
+  var gifts = safeGet(GIFTS_KEY, []);
+
+  function persistAll(){
+    safeSet(TASKS_KEY, tasks);
+    safeSet(STATES_KEY, states);
+    safeSet(HIDDEN_KEY, hiddenDays);
+    safeSet(GIFTS_KEY, gifts);
+  }
+
+  function computeWeekProgress(){
+    var total=0, done=0;
+    DAYS.forEach(function(d){
+      var list = tasks[d] || [];
+      list.forEach(function(t){
+        total++;
+        var key = d + '::' + t;
+        var st = states[key] || 'todo';
+        if (st !== 'todo') done++;
+      });
+    });
+    var pct = total ? Math.floor(done/total*100) : 0;
+    document.getElementById('weekFill').style.width = pct+'%';
+    document.getElementById('weekPct').textContent = pct + '% выполнено';
+  }
+
+  function dayHasTodo(day){
+    var list = tasks[day] || [];
+    for (var i=0;i<list.length;i++){
+      var key = day + '::' + list[i];
+      var st = states[key] || 'todo';
+      if (st === 'todo') return true;
+    }
+    return false;
+  }
+
+  function maybeHideDay(day){
+    var anyTodo = dayHasTodo(day);
+    hiddenDays[day] = !anyTodo;
+    persistAll();
+  }
+
+  function checkSundayReset(){
+    var today = new Date();
+    var isSunday = today.getDay() === 0;
+    var allCompleted = true;
+    DAYS.forEach(function(d){
+      var list = tasks[d] || [];
+      list.forEach(function(t){
+        var st = states[d + '::' + t] || 'todo';
+        if (st === 'todo') allCompleted = false;
+      });
+    });
+    if (isSunday && allCompleted){
+      states = {};
+      hiddenDays = {};
+      persistAll();
+    }
+  }
+
+  function renderWeek(){
+    checkSundayReset();
+    var grid = document.getElementById('daysGrid');
+    grid.innerHTML = '';
+    DAYS.forEach(function(day){
+      if (hiddenDays[day]) return;
+      var list = tasks[day] || [];
+      var card = document.createElement('div'); card.className='card';
+
+      var hdr = document.createElement('div'); hdr.className='dayhdr';
+      var hleft = document.createElement('div'); hleft.style.fontWeight='800'; hleft.textContent = day;
+      var hright = document.createElement('div'); hright.className='muted'; hright.textContent='▼';
+      hdr.appendChild(hleft); hdr.appendChild(hright);
+      hdr.onclick = function(){ card.classList.toggle('expanded'); };
+      card.appendChild(hdr);
+
+      var listWrap = document.createElement('div'); listWrap.className='tasks';
+      list.forEach(function(t){
+        var k = day + '::' + t;
+        var st = states[k] || 'todo';
+
+        var row = document.createElement('div'); row.className = 'task' + (st==='done'?' done':'');
+        var box = document.createElement('div'); box.className='check' + (st==='done'?' done':'');
+        box.setAttribute('data-key', k);
+        box.onclick = function(){ toggleTask(this); };
+        var txt = document.createElement('div'); txt.className='txt'; txt.style.flex='1'; txt.textContent = t;
+        var btn = document.createElement('button'); btn.className='skip'; btn.textContent='×'; btn.setAttribute('data-key', k);
+        btn.onclick = function(){ skipTask(this); };
+
+        row.appendChild(box); row.appendChild(txt); row.appendChild(btn);
+        listWrap.appendChild(row);
+      });
+      card.appendChild(listWrap);
+      grid.appendChild(card);
+    });
+    computeWeekProgress();
+  }
+
+  window.toggleTask = function(el){
+    var k = el.getAttribute('data-key');
+    var cur = states[k] || 'todo';
+    states[k] = (cur === 'done') ? 'todo' : 'done';
+    persistAll();
+    var day = k.split('::')[0];
+    maybeHideDay(day);
+    renderWeek();
+  };
+
+  window.skipTask = function(btn){
+    var k = btn.getAttribute('data-key');
+    states[k] = 'skipped';
+    persistAll();
+    var day = k.split('::')[0];
+    maybeHideDay(day);
+    renderWeek();
+  };
+
+  function fmt(n){ return new Intl.NumberFormat('ru-RU').format(n||0); }
+  function renderGifts(){
+    var body = document.getElementById('giftsBody');
+    if (!gifts.length){ body.innerHTML = '<p class="muted">Пока нет подарков</p>'; return; }
+    body.innerHTML = gifts.map(function(g){
+      var pct = g.targetAmount ? Math.min(100, Math.round(g.savedAmount/g.targetAmount*100)) : 0;
+      return '<div class="card">'
+        + '<div class="row" style="justify-content:space-between">'
+        +   '<div><div style="font-weight:700">'+g.title+'</div>'+(g.link?'<a href="'+g.link+'" target="_blank" style="color:#60a5fa">Ссылка</a>':'')+'</div>'
+        +   '<button class="btn" onclick="delGift(\''+g.id+'\')">Удалить</button>'
+        + '</div>'
+        + '<div class="muted" style="margin:6px 0">'+fmt(g.savedAmount)+' / '+fmt(g.targetAmount)+' ₽</div>'
+        + '<div class="bar"><div class="fill" style="width:'+pct+'%"></div></div>'
+        + '<div class="row" style="margin-top:8px">'
+        +   '<input id="amt-'+g.id+'" class="btn" placeholder="Сумма" type="number" style="flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15)">'
+        +   '<button class="btn" onclick="addAmt(\''+g.id+'\')">+ Добавить</button>'
+        + '</div>'
+        + '</div>';
+    }).join('');
+  }
+  window.addGift = function(){
+    var title = (document.getElementById('gTitle').value||'').trim();
+    var link = (document.getElementById('gLink').value||'').trim();
+    var target = parseFloat(document.getElementById('gTarget').value);
+    if (!title || !target || target<=0) { alert('Название и стоимость обязательны'); return; }
+    gifts.push({id:uid('g'), title:title, link:link, targetAmount:target, savedAmount:0});
+    safeSet(GIFTS_KEY, gifts);
+    document.getElementById('gTitle').value=''; document.getElementById('gLink').value=''; document.getElementById('gTarget').value='';
+    renderGifts();
+  };
+  window.delGift = function(id){ gifts = gifts.filter(function(x){ return x.id!==id; }); safeSet(GIFTS_KEY, gifts); renderGifts(); };
+  window.addAmt = function(id){
+    var el = document.getElementById('amt-'+id);
+    var v = parseFloat(el.value); if (!v || v<=0) return;
+    var g = gifts.find(function(x){ return x.id===id; });
+    if (g){ g.savedAmount += v; safeSet(GIFTS_KEY, gifts); renderGifts(); el.value=''; }
+  };
+
+  function loadPublished(){ try { return JSON.parse(localStorage.getItem('dom.cms.published.v1')||'{"tabs":[]}'); } catch(e){ return {tabs:[]}; } }
+  function buildMenuFromCMS(){
+    var pub = loadPublished();
+    var common = document.getElementById('menuCommon'); common.innerHTML='';
+    var priv = document.getElementById('menuPrivate'); priv.innerHTML='';
+    var tabs = (pub.tabs||[]).slice().sort(function(a,b){ return (a.sort||0)-(b.sort||0); });
+    tabs.forEach(function(t){
+      if (t.visibility === 'private' && t.ownerId !== userId) return;
+      var det = document.createElement('div');
+      det.className = 'mitem ' + (t.visibility==='common'?'shared':'private');
+      det.textContent = t.title;
+      det.onclick = function(){ openCMS(t); };
+      (t.visibility==='common'? common : priv).appendChild(det);
+    });
+  }
+  function openCMS(tab){
+    showPage('cmsPage');
+    document.getElementById('cmsTitle').textContent = tab.title;
+    var body = document.getElementById('cmsBody'); body.innerHTML='';
+    (tab.blocks||[]).slice().sort(function(a,b){ return (a.sort||0)-(b.sort||0); }).forEach(function(b){
+      var wrap = document.createElement('div'); wrap.className='card';
+      if (b.type==='h1'||b.type==='h2'){
+        var el = document.createElement(b.type); el.textContent=b.props && b.props.text ? b.props.text : ''; wrap.appendChild(el);
+      } else if (b.type==='p'){
+        var p = document.createElement('p'); p.textContent = b.props && b.props.text ? b.props.text : ''; wrap.appendChild(p);
+      } else if (b.type==='hr'){
+        var hr = document.createElement('hr'); wrap.appendChild(hr);
+      } else if (b.type==='checklist'){
+        var ul = document.createElement('ul');
+        (b.props && b.props.items ? b.props.items : []).forEach(function(it){
+          var li = document.createElement('li'); li.textContent = '• ' + (it.text||''); ul.appendChild(li);
+        });
+        wrap.appendChild(ul);
+      } else if (b.type==='accordion'){
+        (b.props && b.props.items ? b.props.items : []).forEach(function(it){
+          var d = document.createElement('details'); var s = document.createElement('summary'); s.textContent = it.title||''; d.appendChild(s);
+          var c = document.createElement('div'); c.textContent = it.content||''; c.style.marginTop='8px'; d.appendChild(c);
+          wrap.appendChild(d);
+        });
+      }
+      body.appendChild(wrap);
+    });
+  }
+
+  function showPage(id){
+    Array.prototype.forEach.call(document.querySelectorAll('.page'), function(p){ p.classList.remove('active'); });
+    document.getElementById(id).classList.add('active');
+    closeMenu();
+    if (id==='giftsPage') renderGifts();
+  }
+  var overlay = document.getElementById('overlay');
+  var menu = document.getElementById('menu');
+  function openMenu(){ overlay.classList.add('show'); menu.classList.add('open'); }
+  function closeMenu(){ overlay.classList.remove('show'); menu.classList.remove('open'); }
+  document.getElementById('menuBtn').onclick = openMenu;
+  overlay.onclick = closeMenu;
+
+  function doLogout(){
+    try{ localStorage.removeItem('dom.currentUser'); }catch(e){}
+    window.location.href='login.html';
+    setTimeout(function(){ window.location.assign('login.html'); }, 30);
+  }
+  document.getElementById('logoutBtn').onclick = doLogout;
+
+  renderWeek();
+  buildMenuFromCMS();
+</script>
+</body>
+</html>

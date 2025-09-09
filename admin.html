@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Дом — Админ (Конструктор)</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#0f1014; --panel:#161821; --muted:#9aa0a6; --text:#e9e9ee;
+    --accent:#a06af7; --accent2:#ff5d7d; --ok:#35c55a; --warn:#f6c84f; --danger:#ff6b6b;
+    --radius:18px;
+  }
+  html,body{height:100%} body{margin:0;background:linear-gradient(180deg,#0f1014,#0b0c10);color:var(--text);font:500 14px/1.5 Inter,system-ui,Segoe UI,Roboto,Arial}
+  .app{display:grid;grid-template-columns:260px 1fr 320px;gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+  .panel{background:var(--panel);border-radius:var(--radius);padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  h2{margin:6px 0 12px;font-size:16px}
+  .tabs{display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 32px);overflow:auto}
+  .tab-item{display:flex;align-items:center;justify-content:space-between;background:#10121a;border:1px solid #262a34;border-radius:14px;padding:10px 12px;cursor:pointer}
+  .tab-item.active{outline:2px solid var(--accent)}
+  .tab-actions button{margin-left:6px}
+  .btn{appearance:none;border:0;background:#232534;color:#fff;padding:8px 10px;border-radius:10px;cursor:pointer}
+  .btn.primary{background:linear-gradient(90deg,var(--accent),#7f6af7)}
+  .btn.ghost{background:transparent;border:1px solid #2d3241}
+  .btn.danger{background:linear-gradient(90deg,#ff6b6b,#ff8a6b)}
+  .stack{display:flex;gap:8px;flex-wrap:wrap}
+  input,select,textarea{width:100%;padding:10px 12px;border-radius:12px;background:#0e0f12;border:1px solid #2a2e3b;color:var(--text);outline:none}
+  input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+  .canvas{min-height:70vh}
+  .block{border:1px dashed #303446;border-radius:14px;padding:12px;margin:10px 0;background:#10121a}
+  .block .hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .type{font-size:12px;color:var(--muted)}
+  .prop{margin:8px 0}
+  .row{display:flex;gap:8px}
+  .two .prop{flex:1}
+  .palette .item{border:1px dashed #3b3f52;border-radius:14px;padding:10px;cursor:pointer;background:#10121a;margin:8px 0}
+  .topbar{position:sticky;top:0;z-index:10;background:linear-gradient(180deg,#0f1014,#0f1014aa);backdrop-filter:blur(6px);padding:8px 0;margin-bottom:8px}
+  .muted{color:var(--muted)}
+  .kbd{padding:2px 6px;border:1px solid #3b3f52;border-radius:6px;background:#0e0f12;color:#cbd1d8;font-size:12px}
+
+  @media (max-width: 1200px){
+    .app{grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(100px, auto);}
+  }
+  @media (max-width: 900px){
+    .app{grid-template-columns: 1fr;}
+  }
+  .panel{min-width:0}
+  .block{word-break:break-word;overflow-wrap:anywhere}
+
+  .globalbar{position:sticky;top:0;z-index:100;background:linear-gradient(180deg,#0f1014,#0f1014cc);backdrop-filter:blur(6px);border-bottom:1px solid #232534}
+  .gb-inner{max-width:1400px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:10px 16px}
+  .gb-left{font-weight:700}
+
+</style>
+
+</head>
+<body>
+<div class="globalbar"><div class="gb-inner"><div class="gb-left">Админ — конструктор</div><button id="logoutTopBtn" class="btn danger">Выйти</button></div></div>
+<script>
+  (function(){
+    const safe = k => { try { return JSON.parse(localStorage.getItem(k)||"null"); } catch { return null } };
+    const u = safe("dom.currentUser");
+    if (!u || u.role!=="admin") { try{localStorage.removeItem("dom.currentUser");}catch(e){} window.location.href="login.html"; }
+    window.__currentUser = u;
+  })();
+</script>
+
+<div class="app">
+  <div class="panel">
+    <div class="topbar">
+      <h2>Вкладки</h2>
+      <div class="stack">
+        <button id="addTabBtn" class="btn primary">+ Вкладка</button>
+        <button id="publishBtn" class="btn">Опубликовать</button>
+        <button id="exportBtn" class="btn ghost">Экспорт</button>
+        <button id="importBtn" class="btn ghost">Импорт</button>
+        <button id="logoutBtn" class="btn danger">Выйти</button>
+      </div>
+    </div>
+    <div id="tabsList" class="tabs"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Редактор</h2>
+    <div class="two row">
+      <div class="prop">
+        <label>Название вкладки</label>
+        <input id="tabTitle" placeholder="Например: Завтраки"/>
+      </div>
+      <div class="prop">
+        <label>Видимость</label>
+        <select id="tabVis">
+          <option value="common">Общая</option>
+          <option value="private">Приватная</option>
+        </select>
+      </div>
+    </div>
+    <div class="prop" id="ownerWrap" style="display:none">
+      <label>Владелец (для приватной)</label>
+      <select id="tabOwner">
+        <option value="nika">Ника</option>
+        <option value="slavik">Славик</option>
+      </select>
+    </div>
+
+    <div class="canvas" id="blocks"></div>
+    <div class="stack">
+      <button id="saveTabBtn" class="btn primary">Сохранить вкладку</button>
+      <button id="delTabBtn" class="btn danger">Удалить вкладку</button>
+    </div>
+  </div>
+
+  <div class="panel palette">
+    <h2>Блоки</h2>
+    <div class="item" data-type="h2">Заголовок (H2)</div>
+    <div class="item" data-type="p">Параграф</div>
+    <div class="item" data-type="checklist">Чеклист</div>
+    <div class="item" data-type="accordion">Аккордеон</div>
+    <div class="item" data-type="hr">Разделитель</div>
+    <p class="muted">Клик по элементу — добавление. <span class="kbd">↑</span>/<span class="kbd">↓</span> на блоке — переместить.</p>
+  </div>
+</div>
+
+<script type="module">
+  const load = k => { try { return JSON.parse(localStorage.getItem(k)||"null"); } catch { return null } };
+  const save = (k,v)=> localStorage.setItem(k, JSON.stringify(v));
+  const uid = (p="id") => p + Math.random().toString(36).slice(2,8);
+
+  const getDraft = ()=> load("dom.cms.draft.v1") || { tabs: [] };
+  const setDraft = (d)=> save("dom.cms.draft.v1", d);
+  const getPub   = ()=> load("dom.cms.published.v1") || { tabs: [] };
+  const setPub   = (p)=> save("dom.cms.published.v1", p);
+
+  let draft = getDraft();
+  if (!draft.tabs.length){
+    const pub = getPub();
+    draft = { tabs: pub.tabs?.length ? pub.tabs : [] };
+    setDraft(draft);
+  }
+
+  const tabsList = document.getElementById("tabsList");
+  const tabTitle = document.getElementById("tabTitle");
+  const tabVis   = document.getElementById("tabVis");
+  const tabOwner = document.getElementById("tabOwner");
+  const ownerWrap= document.getElementById("ownerWrap");
+  const blocksEl = document.getElementById("blocks");
+
+  let currentTabId = draft.tabs[0]?.id;
+
+  function renderTabsList(){
+    tabsList.innerHTML = "";
+    draft.tabs.forEach(t=>{
+      const item = document.createElement("div");
+      item.className = "tab-item" + (t.id===currentTabId?" active":"");
+      item.onclick = ()=>{ currentTabId=t.id; renderEditor(); renderTabsList(); };
+      const left = document.createElement("div");
+      left.textContent = t.title;
+      const right = document.createElement("div");
+      right.className = "tab-actions";
+      const dup = document.createElement("button"); dup.className="btn"; dup.textContent="Дубль";
+      dup.onclick = (e)=>{ e.stopPropagation(); duplicateTab(t.id); };
+      right.appendChild(dup);
+      item.appendChild(left); item.appendChild(right);
+      tabsList.appendChild(item);
+    });
+  }
+  function duplicateTab(id){
+    const src = draft.tabs.find(x=>x.id===id); if (!src) return;
+    const copy = JSON.parse(JSON.stringify(src)); copy.id = uid("tab"); copy.title = src.title + " (копия)";
+    draft.tabs.push(copy); setDraft(draft); currentTabId = copy.id; renderTabsList(); renderEditor();
+  }
+
+  function renderEditor(){
+    const t = draft.tabs.find(x=>x.id===currentTabId);
+    if (!t){ blocksEl.innerHTML = "<p class='muted'>Вкладка не выбрана</p>"; tabTitle.value=''; return; }
+    tabTitle.value = t.title||"";
+    tabVis.value   = t.visibility||"common";
+    ownerWrap.style.display = (tabVis.value==="private") ? "" : "none";
+    tabOwner.value = t.ownerId || "nika";
+
+    blocksEl.innerHTML = "";
+    (t.blocks||[]).forEach((b,idx)=>{
+      const wrap = document.createElement("div"); wrap.className="block"; wrap.dataset.bid=b.id;
+      const hdr = document.createElement("div"); hdr.className="hdr";
+      const tspan = document.createElement("div"); tspan.className="type"; tspan.textContent = "Блок: "+b.type;
+      const btns = document.createElement("div"); btns.className="stack";
+      const up = document.createElement("button"); up.className="btn ghost"; up.textContent="↑";
+      const down=document.createElement("button"); down.className="btn ghost"; down.textContent="↓";
+      const del = document.createElement("button"); del.className="btn danger"; del.textContent="Удалить";
+      up.onclick=()=>moveBlock(idx,-1); down.onclick=()=>moveBlock(idx,1); del.onclick=()=>{ t.blocks.splice(idx,1); setDraft(draft); renderEditor(); };
+      btns.append(up,down,del); hdr.append(tspan,btns); wrap.append(hdr);
+
+      if (b.type==="h1"||b.type==="h2"||b.type==="p"){
+        const ta=document.createElement("textarea"); ta.rows=2; ta.value=b.props?.text||""; ta.oninput=()=>{ b.props=b.props||{}; b.props.text=ta.value; setDraft(draft); };
+        wrap.append(ta);
+      } else if (b.type==="hr"){
+        const p=document.createElement("p"); p.className="muted"; p.textContent="Разделитель"; wrap.append(p);
+      } else if (b.type==="checklist"){
+        const list=document.createElement("div");
+        (b.props?.items||[]).forEach((it,i)=>{
+          const row=document.createElement("div"); row.className="row";
+          const txt=document.createElement("input"); txt.value=it.text||""; txt.oninput=()=>{ it.text=txt.value; setDraft(draft); };
+          const rm=document.createElement("button"); rm.className="btn danger"; rm.textContent="–"; rm.onclick=()=>{ b.props.items.splice(i,1); setDraft(draft); renderEditor(); };
+          row.append(txt,rm); list.append(row);
+        });
+        const add=document.createElement("button"); add.className="btn"; add.textContent="+ Пункт";
+        add.onclick=()=>{ b.props=b.props||{}; b.props.items=b.props.items||[]; b.props.items.push({id:uid("i"),text:"Новый пункт",done:false}); setDraft(draft); renderEditor(); };
+        wrap.append(list,add);
+      } else if (b.type==="accordion"){
+        const list=document.createElement("div");
+        (b.props?.items||[]).forEach((it,i)=>{
+          const card=document.createElement("div"); card.className="block";
+          const tIn=document.createElement("input"); tIn.placeholder="Заголовок"; tIn.value=it.title||""; tIn.oninput=()=>{ it.title=tIn.value; setDraft(draft); };
+          const cIn=document.createElement("textarea"); cIn.placeholder="Содержимое"; cIn.rows=2; cIn.value=it.content||""; cIn.oninput=()=>{ it.content=cIn.value; setDraft(draft); };
+          const rm=document.createElement("button"); rm.className="btn danger"; rm.textContent="Удалить раздел"; rm.onclick=()=>{ b.props.items.splice(i,1); setDraft(draft); renderEditor(); };
+          card.append(tIn,cIn,rm); list.append(card);
+        });
+        const add=document.createElement("button"); add.className="btn"; add.textContent="+ Раздел";
+        add.onclick=()=>{ b.props=b.props||{}; b.props.items=b.props.items||[]; b.props.items.push({id:uid("a"),title:"Новый раздел",content:"Текст"}); setDraft(draft); renderEditor(); };
+        wrap.append(list,add);
+      }
+      blocksEl.appendChild(wrap);
+    });
+  }
+  function moveBlock(idx,dir){
+    const t = draft.tabs.find(x=>x.id===currentTabId); if (!t) return;
+    const j = idx+dir; if (j<0 || j>=t.blocks.length) return;
+    const tmp = t.blocks[idx]; t.blocks[idx]=t.blocks[j]; t.blocks[j]=tmp;
+    setDraft(draft); renderEditor();
+  }
+
+  document.querySelectorAll(".palette .item").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      const t = draft.tabs.find(x=>x.id===currentTabId); if (!t) return;
+      const type = el.dataset.type;
+      const block = { id:uid("b"), type, props:{} };
+      if (type==="h2") block.props={text:"Заголовок"};
+      if (type==="p")  block.props={text:"Текст абзаца"};
+      if (type==="checklist") block.props={items:[{id:uid("i"),text:"Пункт 1",done:false}]};
+      if (type==="accordion") block.props={items:[{id:uid("a"),title:"Раздел",content:"Содержимое"}]};
+      (t.blocks=t.blocks||[]).push(block); setDraft(draft); renderEditor();
+    });
+  });
+
+  document.getElementById("addTabBtn").onclick = ()=>{
+    const t = { id:uid("tab"), title:"Новая вкладка", visibility:"common", ownerId:null, sort: (draft.tabs?.length||0), blocks:[] };
+    (draft.tabs=draft.tabs||[]).push(t); setDraft(draft); currentTabId=t.id; renderTabsList(); renderEditor();
+  };
+  document.getElementById("saveTabBtn").onclick = ()=>{
+    const t = draft.tabs.find(x=>x.id===currentTabId); if (!t) return;
+    t.title = tabTitle.value.trim() || "Без названия";
+    t.visibility = tabVis.value;
+    t.ownerId = (t.visibility==="private") ? tabOwner.value : null;
+    setDraft(draft); renderTabsList();
+  };
+  document.getElementById("delTabBtn").onclick = ()=>{
+    if (!confirm("Удалить вкладку?")) return;
+    const i = draft.tabs.findIndex(x=>x.id===currentTabId);
+    if (i>=0){ draft.tabs.splice(i,1); setDraft(draft); currentTabId = draft.tabs[0]?.id; renderTabsList(); renderEditor(); }
+  };
+
+  document.getElementById("publishBtn").onclick = ()=>{
+    setPub({ tabs: draft.tabs });
+    alert("Опубликовано. Откройте главную — изменения видят все.");
+  };
+  document.getElementById("exportBtn").onclick = ()=>{
+    const blob = new Blob([JSON.stringify(draft,null,2)],{type:"application/json"});
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "cms-draft.json"; a.click();
+  };
+  document.getElementById("importBtn").onclick = ()=>{
+    const inp = document.createElement("input"); inp.type="file"; inp.accept="application/json";
+    inp.onchange = ()=> {
+      const f = inp.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ()=>{ try{ draft = JSON.parse(r.result); setDraft(draft); currentTabId=draft.tabs[0]?.id; renderTabsList(); renderEditor(); } catch(e){ alert("Неверный JSON"); } };
+      r.readAsText(f);
+    };
+    inp.click();
+  };
+  function doLogout(){ try{ localStorage.removeItem("dom.currentUser"); }catch(e){} window.location.href="login.html"; setTimeout(()=>{ window.location.assign("login.html"); }, 30); }
+  document.getElementById("logoutBtn").onclick = doLogout;
+  const _topBtn=document.getElementById("logoutTopBtn"); if(_topBtn){ _topBtn.onclick = doLogout; }
+
+  tabVis.onchange = ()=>{ ownerWrap.style.display = (tabVis.value==="private")?"": "none"; };
+
+  renderTabsList();
+  renderEditor();
+</script>
+</body>
+</html>

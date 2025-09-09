@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Дом — Вход</title>
+  <style>
+    *{box-sizing:border-box}
+    :root { --bg:#0f0f12; --card:#15161a; --text:#e9e9ee; --muted:#9aa0a6; --accent:#a06af7; --err:#ff5d7d; }
+    html,body{height:100%} body{margin:0;background:radial-gradient(1200px 800px at 20% 10%, #1b1530 0%, #0b0c10 60%);color:var(--text);font:500 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial}
+    .wrap{min-height:100%;display:grid;place-items:center;padding:24px}
+    .card{width:min(480px,92vw);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));backdrop-filter: blur(18px);border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:28px 22px;box-shadow:0 10px 30px rgba(0,0,0,.35);overflow:hidden}
+    h1{margin:0 0 8px;font-size:28px;background:linear-gradient(135deg,#ff6b9d,#c44bd4,#7c3aed);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+    p{margin:0 0 16px;color:var(--muted);font-weight:400}
+    label{display:block;margin:14px 0 6px}
+    input{width:100%;padding:12px 14px;border-radius:12px;background:#0e0f12;border:1px solid #25262b;color:var(--text);outline:none}
+    input:focus{border-color:var(--accent)}
+    .actions{display:flex;justify-content:flex-start;margin-top:16px}
+    button{appearance:none;border:0;background:linear-gradient(90deg,#ff6b9d,#c44bd4);color:white;padding:12px 16px;border-radius:12px;cursor:pointer;font-weight:700}
+    .error{margin-top:12px;color:var(--err);min-height:1.2em}
+    @media (max-width:480px){
+      h1{font-size:24px}
+      .card{padding:22px 16px;border-radius:20px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Дом — вход</h1>
+      <p>Введите логин и пароль</p>
+
+      <form id="loginForm" novalidate>
+        <label for="username">Логин</label>
+        <input id="username" name="username" autocomplete="username" required placeholder="Логин"/>
+
+        <label for="password">Пароль</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Пароль"/>
+
+        <div class="actions">
+          <button type="submit">Войти</button>
+        </div>
+        <div id="error" class="error"></div>
+      </form>
+    </div>
+  </div>
+
+<script type="module">
+  // Инициализация пользователей (локально)
+  const seedUsers = () => {
+    if (!localStorage.getItem('dom.users.v1')) {
+      const users = [
+        { id:'nika',   username:'Никося', password:'Никося123', name:'Ника',   role:'user' },
+        { id:'slavik', username:'Славик', password:'Славик123', name:'Славик', role:'user' },
+        { id:'admin',  username:'admin',  password:'admin123',  name:'Админ',  role:'admin' }
+      ];
+      localStorage.setItem('dom.users.v1', JSON.stringify(users));
+    }
+    // Опубликованные вкладки для меню, если пусто
+    const pub = JSON.parse(localStorage.getItem('dom.cms.published.v1')||'null');
+    if (!pub || !Array.isArray(pub.tabs)) {
+      const tabs = [
+        { id:'cleaning', title:'Как правильно убираться', visibility:'common', ownerId:null, sort:0, blocks:[
+          {id:'b1',type:'h2',props:{text:'Генеральная уборка — чеклист'}},
+          {id:'b2',type:'p', props:{text:'Сверху вниз, из сухого в мокрое.'}},
+          {id:'b3',type:'checklist',props:{items:[
+            {id:'i1',text:'Снять пыль',done:false},
+            {id:'i2',text:'Пропылесосить',done:false}
+          ]}}
+        ]},
+        { id:'breakfasts', title:'Завтраки', visibility:'common', ownerId:null, sort:1, blocks:[
+          {id:'b1',type:'h2',props:{text:'Быстрые завтраки'}},
+          {id:'b2',type:'p', props:{text:'Омлет, овсянка, смузи.'}}
+        ]},
+        { id:'productivity', title:'Как успеть всё', visibility:'common', ownerId:null, sort:2, blocks:[
+          {id:'b1',type:'h2',props:{text:'Фокус и планирование'}},
+          {id:'b2',type:'accordion',props:{items:[
+            {id:'a1',title:'Техника Pomodoro',content:'25/5 циклы'},
+            {id:'a2',title:'Правило 2 минут',content:'Сделай сразу'}
+          ]}}
+        ]}
+      ];
+      localStorage.setItem('dom.cms.published.v1', JSON.stringify({tabs}));
+    }
+  };
+
+  const normalize = (v)=> (v||'').toString().normalize('NFC').trim();
+  const findUser = (username, password) => {
+    const list = JSON.parse(localStorage.getItem('dom.users.v1')||'[]');
+    let uin = normalize(username);
+    const lower = uin.toLowerCase();
+    if (lower === 'админ') uin = 'admin'; // alias
+    const user = list.find(u => u.username.toLowerCase() === uin.toLowerCase() && u.password === password);
+    return user || null;
+  };
+
+  const login = (user) => {
+    const { password, ...safe } = user;
+    localStorage.setItem('dom.currentUser', JSON.stringify(safe));
+  };
+
+  const redirectToApp = (role) => {
+    if (role === 'admin') location.replace('admin.html');
+    else location.replace('index.html');
+  };
+
+  (()=>{
+    seedUsers();
+    try {
+      const cur = JSON.parse(localStorage.getItem('dom.currentUser')||'null');
+      if (cur && cur.id) redirectToApp(cur.role);
+    } catch {}
+  })();
+
+  const form = document.getElementById('loginForm');
+  const errEl = document.getElementById('error');
+  form.addEventListener('submit', (e)=>{
+    e.preventDefault();
+    errEl.textContent = '';
+    const username = (document.getElementById('username').value||'').trim();
+    const password = document.getElementById('password').value||'';
+    const u = findUser(username, password);
+    if (!u) { errEl.textContent = 'Неверный логин или пароль'; return; }
+    login(u);
+    try{redirectToApp(u.role);}catch(e){window.location.href = (u.role==='admin'?'admin.html':'index.html');}
+  });
+</script>
+</body>
+</html>
